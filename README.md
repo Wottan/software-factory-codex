@@ -2,7 +2,7 @@
 
 Software Factory personal de **bajo costo**, preparada para crear y mejorar productos con Java 21, Spring Boot, React, TypeScript, PostgreSQL y Docker Compose. No incluye modelos locales, servidores de agentes ni API keys. Usa tu autenticación de **Codex con ChatGPT**.
 
-> Estado: esta versión prepara **roles de subagentes, instrucciones, skills, workflows y scripts**. Todavía no implementa ni despliega un producto. Las pruebas de aplicación/CI se incorporan a medida que se construye cada producto.
+> Estado: esta versión prepara **roles de subagentes, instrucciones, skills, workflows y scripts**, con CI para validar la fábrica. Todavía no implementa ni despliega un producto. Las pruebas de aplicación se incorporan a medida que se construye cada producto.
 
 ## Instalación (PowerShell en Windows)
 
@@ -29,7 +29,42 @@ Si `verify.ps1` está bloqueado por una política local, podés revisar su conte
 
 6. Iniciá `codex` desde la raíz y pedí: **“Usá la skill `idea-to-prd` y el workflow `factory/workflows/create-product.md` para definir el MVP de `products/mi-primer-saas`. Prepará documentación; no implementes hasta que apruebe el plan.”**
 
-## Diseño
+## Integración continua de la fábrica
+
+`.github/workflows/factory-ci.yml` corre en push a `main` y pull requests hacia
+`main`. Usa un solo job Ubuntu 24.04, timeout de cinco minutos, checkout de un
+commit y cancelación de ejecuciones anteriores de la misma rama o PR. El token
+solo tiene permiso de lectura y no se conserva en el checkout. No usa secretos,
+servicios, despliegues, matrices, caches ni artefactos.
+
+Ejecuta `scripts/verify.ps1 -CI` con PowerShell 7 (`pwsh`) y Python 3.11 o superior,
+incluidos en el runner Ubuntu. El modo CI omite autenticación Codex y consultas
+a Docker. Valida sintaxis TOML, configuración conservadora, nueve roles, cinco
+skills (metadatos simples YAML sin comillas y contenido) y estructura de la fábrica; también ejecuta las
+pruebas de regresión del validador. Cualquier fallo obligatorio termina con
+código distinto de cero. Esto no comprueba compatibilidad de la configuración
+con todas las versiones de Codex ni ejecuta pruebas de productos inexistentes.
+
+Para reproducir localmente, instalá Python 3.11+ y agregá su ejecutable a PATH:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CI
+```
+
+También funciona con `pwsh -NoProfile -File scripts/verify.ps1 -CI`. Sin `-CI`,
+después de las mismas validaciones se ejecuta el preflight local; sus avisos de
+herramientas, autenticación y Docker son informativos.
+
+Los runners estándar son gratuitos en repositorios públicos. En privados
+consumen la cuota de minutos de la cuenta; este workflow no garantiza costo cero
+si se supera esa cuota. Ver [documentación de runners de GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+`.gitattributes` normaliza texto a LF, incluidos scripts PowerShell, y reserva
+CRLF para `.bat`/`.cmd`. La normalización de archivos ya versionados se aplicará
+cuando se agreguen a Git; no se ejecuta `git add --renormalize` automáticamente.
+Los cambios quedan sujetos a revisión humana antes de commit, push o merge.
+
+## Estructura
 
 - `AGENTS.md`: instrucciones del agente principal (orquestador).
 - `.codex/config.toml`: límites y modo de permisos conservador para la sesión local.
