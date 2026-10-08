@@ -1,5 +1,29 @@
-$ErrorActionPreference = 'Continue'
+param([switch]$CI)
+
+$ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+Write-Host '=== Factory repository validation ===' -ForegroundColor Cyan
+$python = $null
+foreach ($candidate in @('python3', 'python', 'py')) {
+  if (Get-Command $candidate -ErrorAction SilentlyContinue) {
+    try {
+      & $candidate -c 'import sys, tomllib; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>$null
+      if ($LASTEXITCODE -eq 0) { $python = $candidate; break }
+    } catch { }
+  }
+}
+if ($null -eq $python) {
+  throw 'Factory validation requires Python 3.11+ with tomllib available in PATH.'
+}
+& $python (Join-Path $PSScriptRoot 'validate_factory.py') --root $root
+if ($LASTEXITCODE -ne 0) { throw 'Factory repository validation failed.' }
+& $python -B (Join-Path $PSScriptRoot 'test_validate_factory.py')
+if ($LASTEXITCODE -ne 0) { throw 'Factory validator regression checks failed.' }
+if ($CI) {
+  Write-Host '[OK] CI checks completed; no authentication or Docker checks.'
+  exit 0
+}
+$ErrorActionPreference = 'Continue'
 Write-Host '=== Software Factory v1: preflight ===' -ForegroundColor Cyan
 $cmds = @('java','javac','mvn','node','npm','git','docker','codex','code')
 foreach ($c in $cmds) {
