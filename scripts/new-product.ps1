@@ -75,9 +75,9 @@ Copy-Item -LiteralPath (Join-Path $factoryRoot 'factory/templates/spring-react/i
 Copy-Item -LiteralPath (Join-Path $factoryRoot 'factory/templates/spring-react/infra/.env.example') -Destination (Join-Path $dst 'infra/.env.example')
 
 $composePath = Join-Path $dst 'infra/docker-compose.yml'
-$compose = (Get-Content -LiteralPath $composePath -Raw -Encoding UTF8).
-  Replace('name: sf-product', "name: sf-$Name").
-  Replace('127.0.0.1:15432:5432', "127.0.0.1:$($PostgresPort):5432")
+$compose = Get-Content -LiteralPath $composePath -Raw -Encoding UTF8
+$compose = $compose.Replace('name: sf-product', "name: sf-$Name")
+$compose = $compose.Replace('127.0.0.1:15432:5432', "127.0.0.1:$($PostgresPort):5432")
 Set-Content -LiteralPath $composePath -Value $compose -Encoding UTF8
 
 $readme = @'
