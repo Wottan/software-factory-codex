@@ -1,15 +1,15 @@
-# Workflow: create-product
+# Workflow: create-product — independent repository
 
-Trigger: create a new product from an idea.
+Each product MUST live in its own Git repository outside the factory tree; GitHub repository is private, created only with explicit user approval.
 
-0. Confirm `products/<slug>` exists or create via `scripts/new-product.ps1`.
-1. Product analyst drafts PRD in `products/<slug>/docs/product/requirements.md`.
-2. Architect drafts context diagram, ADRs, OpenAPI and first database model.
-3. Show the product brief, assumptions, MVP and work plan; **STOP for human approval**.
-4. Implement a first vertical slice: one backend use case, database migration, React view and tests.
-5. QA runs relevant unit/integration/UI tests and reports evidence.
-6. Security and reviewer inspect changes (read-only).
-7. Fix blockers, rerun checks and assemble a delivery report.
-8. Do not deploy without approval; prefer local demo first.
+1. Confirm the name and business idea, and get authorization to create a local workspace.
+2. From the factory run scripts/new-product.ps1 -Name SLUG. By default it creates a sibling products/SLUG Git repository, with no remote or commit.
+3. Open the new PRODUCT folder in a separate VS Code window; launch a new Codex session there. Do not develop product code in the factory repository.
+4. Delegate product_analyst with idea-to-prd. Create docs/product/requirements.md and STOP for MVP approval.
+5. Delegate architect with architecture-design. Create OpenAPI, ADRs, database design and STOP for technical-plan approval.
+6. Implement a vertical slice (backend, Flyway, React, tests) with scoped agents. No concurrent writes to the same files.
+7. Run QA, security and reviewer, fix blockers and produce test evidence and a release candidate.
+8. Create an initial commit and private GitHub repository only after explicit publication approval. From the product directory, use gh repo create OWNER/SLUG --private --source . --remote origin --push.
+9. Do not deploy or merge without human approval.
 
-Cost control: default sequential tasks; only delegate independent research/review to subagents. Parallel edits require isolated worktrees.
+The generator optionally accepts -Publish for explicitly authorized initial publication; never use it by default. Each product owns its own CI, secrets, Git history and releases. Copied agent instructions are a snapshot, not a live link to the factory.

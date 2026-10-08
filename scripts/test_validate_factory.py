@@ -54,6 +54,25 @@ class FactoryValidationTests(unittest.TestCase):
                 path.write_text(f"---\nname: quality-gates\ndescription: {scalar}\n---\nInstructions\n", encoding="utf-8")
                 self.assertTrue(any("plain YAML scalar" in error for error in validate(self.root)))
 
+    def test_product_generator_uses_independent_git_repo(self):
+        source = Path(__file__).resolve().parent.parent
+        script = (source / "scripts/new-product.ps1").read_text(encoding="utf-8-sig")
+        self.assertIn("Split-Path $factoryRoot -Parent", script)
+        self.assertIn("git -C $dst init -b main", script)
+        self.assertIn("if ($Publish)", script)
+        self.assertIn("gh repo create", script)
+        self.assertIn("--private", script)
+        self.assertIn("Product already exists", script)
+        self.assertIn("outside the software-factory repository", script)
+
+    def test_create_product_requires_separate_repo_and_approval(self):
+        source = Path(__file__).resolve().parent.parent
+        workflow = (source / "factory/workflows/create-product.md").read_text(encoding="utf-8")
+        self.assertIn("outside the factory tree", workflow)
+        self.assertIn("STOP for MVP approval", workflow)
+        self.assertIn("STOP for technical-plan approval", workflow)
+        self.assertIn("explicit", workflow)
+
     def test_cli_failure_exit_code(self):
         (self.root / "factory/policies/security.md").unlink()
         result = subprocess.run(
