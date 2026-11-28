@@ -16,7 +16,9 @@ SKILLS = {
     "quality-gates", "release-candidate",
 }
 REQUIRED_FILES = (
-    "AGENTS.md", "README.md", ".gitignore", ".gitattributes",
+    "factory/VERSION", "factory/policies/agent-orchestration.md",
+    "factory/templates/story/checkpoint.md", "factory/templates/story/quality-gates.md",
+    "factory/workflows/maintain-factory.md", "AGENTS.md", "README.md", ".gitignore", ".gitattributes",
     ".codex/config.toml", "scripts/verify.ps1", "scripts/new-product.ps1",
     "scripts/validate_factory.py", "scripts/test_validate_factory.py",
     ".github/workflows/factory-ci.yml",
@@ -46,7 +48,7 @@ def validate(root: Path) -> list[str]:
         try:
             return tomllib.loads(path.read_text(encoding="utf-8-sig"))
         except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
-            errors.append(f"Invalid TOML {path.relative_to(root)}: {exc}")
+            errors.append(f"Invalid TOML {path.relative_to(root).as_posix()}: {exc}")
             return {}
 
     config = read_toml(root / ".codex/config.toml")
@@ -54,10 +56,29 @@ def validate(root: Path) -> list[str]:
     check(config.get("sandbox_mode") == "workspace-write", "Expected sandbox_mode=workspace-write")
     features = config.get("features", {})
     agents_config = config.get("agents", {})
-    check(isinstance(features, dict) and features.get("multi_agent") is True, "Expected features.multi_agent=true")
-    check(isinstance(agents_config, dict) and agents_config.get("enabled") is True, "Expected agents.enabled=true")
-    limit = agents_config.get("max_concurrent_threads_per_session") if isinstance(agents_config, dict) else None
-    check(type(limit) is int and 1 <= limit <= 2, "Expected agent concurrency between 1 and 2")
+    check(isinstance(agents_config, dict) and agents_config.get("enabled") is True,
+          "Expected agents.enabled=true")
+    if isinstance(agents_config, dict):
+        check(set(agents_config) <= {"enabled"}, "Unexpected or legacy agents configuration")
+    check(isinstance(features, dict) and set(features) == {"multi_agent_v2"},
+          "Expected only features.multi_agent_v2; legacy or unexpected feature keys are invalid")
+    v2 = features.get("multi_agent_v2") if isinstance(features, dict) else None
+    check(isinstance(v2, dict) and v2.get("enabled") is True,
+          "Expected features.multi_agent_v2.enabled=true")
+    if isinstance(v2, dict):
+        check(set(v2) <= {"enabled", "max_concurrent_threads_per_session"},
+              "Unexpected multi_agent_v2 configuration")
+        limit = v2.get("max_concurrent_threads_per_session")
+        check(type(limit) is int and limit == 3,
+              "Expected V2 concurrency of 3 total threads including the principal")
+
+    for workflow in ("create-product.md", "enhance-product.md"):
+        path = root / "factory/workflows" / workflow
+        if path.is_file():
+            content = path.read_text(encoding="utf-8-sig")
+            publication_gate = "explicit publication approval" if workflow.startswith("create") else "explicit human approval"
+            for gate in ("STOP for MVP approval", "STOP for technical-plan approval", publication_gate):
+                check(gate in content, f"{workflow}: missing approval gate {gate!r}")
 
     paths = sorted((root / ".codex/agents").glob("*.toml"))
     check(len(paths) == len(ROLES), "Expected exactly nine agent TOML files")

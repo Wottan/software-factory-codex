@@ -34,10 +34,27 @@ if ($productsRootFull.TrimEnd([char[]]@('\', '/')).Equals($factoryFull, $compari
   throw 'ProductsRoot must be outside the software-factory repository.'
 }
 $dst = Join-Path $productsRootFull $Name
+$ancestor = $productsRootFull
+while ($ancestor) {
+  $item = Get-Item -LiteralPath $ancestor -Force -ErrorAction SilentlyContinue
+  if ($item -and ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+    throw "ProductsRoot cannot traverse a symbolic link or junction: $ancestor"
+  }
+  if (Test-Path -LiteralPath (Join-Path $ancestor '.git')) {
+    throw "ProductsRoot cannot be inside an existing Git repository: $ancestor"
+  }
+  $parent = [System.IO.Directory]::GetParent($ancestor)
+  $ancestor = if ($parent) { $parent.FullName } else { $null }
+}
 if (Test-Path -LiteralPath $dst) { throw "Product already exists: $dst" }
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
   throw 'Git is required to create an independent product repository.'
+}
+foreach ($variable in @('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE')) {
+  if ([Environment]::GetEnvironmentVariable($variable)) {
+    throw "Unset $variable before creating an independent product repository."
+  }
 }
 if ($Publish) {
   if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
@@ -47,17 +64,19 @@ if ($Publish) {
   if ($LASTEXITCODE -ne 0) { throw 'Authenticate GitHub CLI before publishing: gh auth login' }
 }
 
-New-Item -ItemType Directory -Path $dst -Force | Out-Null
+New-Item -ItemType Directory -Path $productsRootFull -Force | Out-Null
+New-Item -ItemType Directory -Path $dst | Out-Null
 foreach ($dir in @('backend', 'frontend', 'infra', 'docs/product', 'docs/architecture', 'docs/adr', 'docs/tasks', 'factory')) {
   New-Item -ItemType Directory -Path (Join-Path $dst $dir) -Force | Out-Null
 }
 
 # Snapshot agent runtime and governance into the NEW independent repo.
-foreach ($relative in @('.codex', '.agents', 'factory/policies', 'factory/workflows')) {
+foreach ($relative in @('.codex', '.agents', 'factory/policies', 'factory/workflows', 'factory/templates')) {
   $parts = $relative.Replace('/', [System.IO.Path]::DirectorySeparatorChar)
   $parent = if ($relative.StartsWith('factory/')) { Join-Path $dst 'factory' } else { $dst }
   Copy-Item -LiteralPath (Join-Path $factoryRoot $parts) -Destination $parent -Recurse -Force
 }
+Copy-Item -LiteralPath (Join-Path $factoryRoot 'factory/VERSION') -Destination (Join-Path $dst 'factory/VERSION')
 foreach ($file in @('AGENTS.md', '.gitignore', '.gitattributes')) {
   Copy-Item -LiteralPath (Join-Path $factoryRoot $file) -Destination (Join-Path $dst $file) -Force
 }
@@ -98,7 +117,8 @@ Backend and frontend are blueprints only until the first approved implementation
 4. Approve MVP scope; delegate architect and approve architecture before writing code.
 5. Implement vertical slices; run QA, security and reviewer checks; require human review for releases.
 
-The agent definitions and skills were copied as a snapshot of the factory.
+factory/VERSION identifies the factory release used at generation.
+The agents, skills, policies and templates were copied as a snapshot.
 Later updates to the factory do not automatically change this product.
 
 Local PostgreSQL is configured in infra/docker-compose.yml at port {{PORT}}.

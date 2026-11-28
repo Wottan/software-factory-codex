@@ -21,3 +21,5 @@ At most two concurrent subagents. No concurrent edits of shared files.
 Keep a modular monolith first, Java 21, Spring Boot, Maven Wrapper, Flyway, PostgreSQL, React, TypeScript, Vite, JUnit, Vitest and Playwright.
 Never touch unrelated Docker containers, including adintar-local; no docker system prune.
 Never claim a test passed unless it was run. Report files changed, actual test output, limitations, risks and pending approvals.
+
+For Factory tooling maintenance use factory/workflows/maintain-factory.md. Follow factory/policies/agent-orchestration.md and use story checkpoints and impact-based gates.
