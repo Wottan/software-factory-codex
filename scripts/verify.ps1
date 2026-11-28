@@ -3,8 +3,20 @@ param([switch]$CI)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Write-Host '=== Factory repository validation ===' -ForegroundColor Cyan
+foreach ($script in Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.ps1' -File) {
+  $tokens = $null
+  $parseErrors = $null
+  [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$parseErrors) | Out-Null
+  if ($parseErrors.Count -gt 0) { throw ($parseErrors -join [Environment]::NewLine) }
+}
+Write-Host '[OK] PowerShell syntax'
 $python = $null
-foreach ($candidate in @('python3', 'python', 'py')) {
+$candidates = @('python3', 'python', 'py')
+if ($env:OS -eq 'Windows_NT') {
+  $candidates += @(Get-Command 'python3.*.exe' -CommandType Application -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty Source -Unique)
+}
+foreach ($candidate in $candidates) {
   if (Get-Command $candidate -ErrorAction SilentlyContinue) {
     try {
       & $candidate -c 'import sys, tomllib; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>$null
@@ -24,7 +36,7 @@ if ($CI) {
   exit 0
 }
 $ErrorActionPreference = 'Continue'
-Write-Host '=== Software Factory v1: preflight ===' -ForegroundColor Cyan
+Write-Host '=== Software Factory V2: preflight ===' -ForegroundColor Cyan
 $cmds = @('java','javac','mvn','node','npm','git','docker','codex','code')
 foreach ($c in $cmds) {
   $found = Get-Command $c -ErrorAction SilentlyContinue

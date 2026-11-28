@@ -27,3 +27,6 @@ jobs:
       - name: Verify repository
         shell: pwsh
         run: ./scripts/verify.ps1 -CI
+      - name: Validate GitHub Actions workflows
+        shell: bash
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
