@@ -43,6 +43,15 @@ def validate(root: Path) -> list[str]:
         path = root / relative
         check(path.is_file() and path.stat().st_size > 0, f"Missing/empty file: {relative}")
     check((root / "products").is_dir(), "Missing directory: products")
+    version_file = root / "factory/VERSION"
+    if version_file.is_file():
+        try:
+            version = version_file.read_text(encoding="utf-8").strip()
+            number = r"(?:0|[1-9][0-9]*)"
+            check(re.fullmatch(rf"{number}\.{number}\.{number}(?:-rc\.[1-9][0-9]*)?", version),
+                  "Invalid factory/VERSION: expected MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"Cannot read factory/VERSION: {exc}")
 
     def read_toml(path):
         try:

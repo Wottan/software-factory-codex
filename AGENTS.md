@@ -9,11 +9,9 @@ Build and evolve Java 21 / Spring Boot + React / TypeScript products with Postgr
 - Creating a GitHub repository, committing and pushing code, or deploying require explicit human approval. -Publish is opt-in only.
 
 ## Workflow and gates
-1. Read README.md and select exactly one workflow in factory/workflows.
-2. Consult factory/policies and the relevant product documentation.
-3. Product Analyst prepares MVP requirements. STOP for approval.
-4. Architect prepares architecture, OpenAPI and data model. STOP for approval before implementation.
-5. Deliver one vertical slice and evidence from tests, QA, security and reviewer.
+Read README.md and select exactly one workflow. Use `create-product` for a new product, `enhance-product` for a new story in an existing product, and `maintain-factory` for Factory tooling. Apply the relevant policies and follow the workflow's approval gates. Product Analyst prepares MVP requirements for approval when required by the workflow. Architect prepares the technical plan for approval when required by the workflow. Deliver a vertical slice with applicable test, QA, security and review evidence.
+
+AGENTS.md assigns principal responsibilities. Policies set mandatory constraints and standards. Workflows define stages, deliverables and approval gates. Skills execute specialized stages. The checkpoint tracks continuity and evidence. No skill, subagent or checkpoint can waive approval. STOP if instructions conflict about authorization. Follow the orchestration policy to continue authorized work without intermediary prompts.
 
 ## Roles and safety
 Roles: product_analyst, architect, backend, frontend, database, qa, security, reviewer, devops.

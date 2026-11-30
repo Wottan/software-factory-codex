@@ -2,6 +2,10 @@
 
 This repository stores only factory agents, skills, workflows, templates and scripts. **Every product is a separate Git repository**, outside this repository, and gets a separate PRIVATE GitHub repository when authorized.
 
+## Factory version
+
+The local candidate declares `2.1.0-rc.1` in `factory/VERSION`. The version file accepts `MAJOR.MINOR.PATCH` and `MAJOR.MINOR.PATCH-rc.N` with a positive candidate number. A future authorized tag for this candidate would be `v2.1.0-rc.1`. It refers to the exact committed candidate. Until that tag exists on the matching candidate commit, snapshots generated from local candidate inputs have development provenance. The existing `v2.0.0` tag remains the stable baseline.
+
 ## Bootstrap a product from PowerShell
 
 From the factory directory, after pulling latest main:
@@ -17,7 +21,7 @@ You may choose the parent folder and isolated PostgreSQL host port:
 
 The generator initializes a separate local Git repository with main; it copies Codex agents and skills, project policies and documentation, and Docker Compose. No commit, remote, server, dependencies or application code are created by default.
 
-The generated `factory/VERSION` records the Factory version used at creation.
+The generated `factory/SNAPSHOT.md` records the source commit and identifies either a development snapshot or a snapshot matching the local release tag. It records SHA-256 hashes of the copied inputs before product-specific transformations. A local tag alone provides no proof of remote publication. The generator labels a snapshot as release-tag only if HEAD matches the version tag and the generator and copied inputs match committed bytes. `factory/VERSION` records the declared source version. Development snapshots can include local edits to eligible committed files. The generator copies only eligible files listed in HEAD and rejects reparse points along source paths.
 
 Start a NEW Codex session from the product directory, not the factory:
 
@@ -25,7 +29,7 @@ Start a NEW Codex session from the product directory, not the factory:
     code .
     codex
 
-In the product, follow factory/workflows/create-product.md, requiring MVP approval and subsequent architecture approval before coding. Then build small vertical slices and execute tests.
+To bootstrap a new product, follow factory/workflows/create-product.md, requiring MVP approval and subsequent architecture approval before coding. Then build small vertical slices and execute tests. Use factory/workflows/enhance-product.md for new stories in an existing product and factory/workflows/maintain-factory.md for Factory tooling.
 
 ## GitHub publication is a separate approval gate
 
@@ -37,7 +41,7 @@ From the product directory, review the files and only after explicit approval:
     git commit -m "chore(product): initialize product"
     gh repo create Wottan/mi-primer-saas --private --source . --remote origin --push
 
-Alternatively, the factory script accepts -Publish -Owner Wottan but this requires EXPLICIT authorization and performs commit and publication in one step. The separate manual publication is the safer default.
+Alternatively, the factory script accepts -Publish -Owner Wottan but use this opt-in only after obtaining explicit human authorization for the candidate and all three actions it performs (commit, private remote creation and push). The separate manual publication is the safer default.
 
 Use unique names; the generator refuses to overwrite existing products. Product secrets, CI, branches, PRs, and deploys are isolated. Agent and skill definitions are copied as snapshots and updated independently for each product.
 
@@ -57,7 +61,9 @@ From the Factory directory in a fresh PowerShell terminal, run:
     git status --short --branch
     codex.cmd --version
     codex.cmd features list
-    codex.cmd --strict-config
+    codex.cmd --strict-config --sandbox read-only --no-alt-screen
+
+Run these from a normal signed-in Windows PowerShell session with an already trusted workspace and a resolvable Codex home. If the CLI reports a home resolution error, record the failure before retrying in that session. Capture the binary Git diff and hashes of relevant untracked files before and after the probe because the candidate can already contain local changes.
 
 Use the native `codex` command on platforms without the Windows npm shim. Start a new session without resuming an old thread. Confirm the workspace is trusted, capture startup diagnostics, and require `multi_agent_v2` to be true. Codex 0.172.0 lists the deprecated `multi_agent` flag as true by default even after its key is removed. The V2 backend takes precedence. Check that startup emits no legacy-configuration warning and that V2 runtime tools are active. Confirm the active agent/tool catalog exposes the nine custom roles and the session skill catalog shows the five Factory skills. Workspace definitions alone are insufficient evidence.
 
@@ -73,7 +79,7 @@ The central .github/workflows/factory-ci.yml runs scripts/verify.ps1 -CI using U
 
 ## Resume an interrupted story
 
-Copy the [checkpoint](factory/templates/story/checkpoint.md) and [gate report](factory/templates/story/quality-gates.md) into the story's task folder. Update after each stage and before costly operations. On resume, compare the recorded branch, HEAD and diff with Git, then review existing reports and continue from the next action. Rerun controls whose inputs changed. Keep secrets and sensitive data out of both files.
+Copy the [checkpoint](factory/templates/story/checkpoint.md) and [gate report](factory/templates/story/quality-gates.md) into the story's task folder. Update after each stage and before costly operations. To resume, send `Reanudar US-004` using the story's actual identifier. Follow the orchestration policy to reconcile Git, scope and approval sources, invalidate affected evidence and continue from the next authorized action. Keep secrets and sensitive data out of both files.
 
 ## Layout
 
