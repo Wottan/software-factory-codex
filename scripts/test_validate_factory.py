@@ -240,6 +240,12 @@ class FactoryValidationTests(unittest.TestCase):
         self.assertIn("explicit", workflow)
 
     def test_release_tag_provenance_in_temporary_worktree(self):
+        self.assert_snapshot_provenance("2.1.0-rc.1")
+
+    def test_stable_release_tag_provenance_in_temporary_worktree(self):
+        self.assert_snapshot_provenance("2.1.0")
+
+    def assert_snapshot_provenance(self, version):
         shell = shutil.which("pwsh") or shutil.which("powershell.exe")
         self.assertIsNotNone(shell)
         temp = Path(self.temp.name).resolve()
@@ -258,7 +264,6 @@ class FactoryValidationTests(unittest.TestCase):
             ], cwd=cwd or self.root, env=env, stderr=subprocess.PIPE, text=True, timeout=30).strip()
 
         # Fixture commits, tag and linked worktree exist only in TemporaryDirectory.
-        version = "2.1.0-rc.1"
         tag = f"v{version}"
         (self.root / "factory/VERSION").write_bytes(f"{version}\n".encode("ascii"))
         git("init")
@@ -306,6 +311,10 @@ class FactoryValidationTests(unittest.TestCase):
             self.assertEqual(git("remote", cwd=product), "")
             self.assertEqual(git("symbolic-ref", "--short", "HEAD", cwd=product), "main")
             self.assertEqual(git("rev-list", "--all", cwd=product), "")
+            self.assertEqual((product / "factory/VERSION").read_text(encoding="ascii").strip(), version)
+            readme = (product / "README.md").read_text(encoding="utf-8-sig")
+            self.assertIn("create-product.md for initial bootstrap", readme)
+            self.assertIn("enhance-product.md for later stories", readme)
             return product
 
         generate(linked, "tagged-snapshot", "release-tag", tagged, tag)

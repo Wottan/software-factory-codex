@@ -4,7 +4,7 @@ This repository stores only factory agents, skills, workflows, templates and scr
 
 ## Factory version
 
-The local candidate declares `2.1.0-rc.1` in `factory/VERSION`. The version file accepts `MAJOR.MINOR.PATCH` and `MAJOR.MINOR.PATCH-rc.N` with a positive candidate number. A future authorized tag for this candidate would be `v2.1.0-rc.1`. It refers to the exact committed candidate. Until that tag exists on the matching candidate commit, snapshots generated from local candidate inputs have development provenance. The existing `v2.0.0` tag remains the stable baseline.
+The local stable candidate declares `2.1.0` in `factory/VERSION` and awaits publication approval. Snapshots generated from the candidate have development provenance until the authorized `v2.1.0` tag matches the committed candidate and the snapshot inputs match that commit. The existing `v2.0.0` tag remains the published stable baseline. See the [2.1.0 release handoff](docs/tasks/factory-v2.1/release-candidate.md).
 
 ## Bootstrap a product from PowerShell
 
@@ -48,7 +48,7 @@ Use unique names; the generator refuses to overwrite existing products. Product 
 ## Update an existing product
 
 1. In the product's own workspace, check Git status and open a migration branch after preserving local work. Read `factory/VERSION` if present and identify the desired Factory release.
-2. Compare each current file against the previous Factory snapshot and the V2 equivalent. Review `.codex/config.toml`, custom agents, skills, policies, workflows and story templates. For a product without snapshot metadata, use its Git history to establish the baseline.
+2. Compare each current file against the previous Factory snapshot and the equivalent from the target Factory release. Review `.codex/config.toml`, custom agents, skills, policies, workflows and story templates. For a product without snapshot metadata, use its Git history to establish the baseline.
 3. Show and review the proposed diff before applying it. Merge the V2 settings and tooling by file, preserving product-specific configuration and instructions. Add new templates only where compatible. Keep existing product documents and code untouched. Record the adopted tooling version separately in the migration record if it differs from the generation version.
 4. Validate in the product's workspace using its own gates and a fresh Codex session. Review the final diff. Obtain explicit human approval before committing or publishing. Repeat manually for each authorized product.
 

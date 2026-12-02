@@ -2,6 +2,8 @@
 
 Candidate identity and evaluated file inventory are in [checkpoint.md](checkpoint.md).
 
+This report preserves local RC1 evidence. The RC1 draft PR subsequently passed remote CI with 21 tests and Actionlint 1.7.7. See the [stable handoff](release-candidate.md) for current gate status and reuse boundaries.
+
 | Control | Status | Evidence |
 | --- | --- | --- |
 | Historical stable baseline | PASS | Prior phase ran Windows PowerShell CI with 17 tests on v2.0.0. |
@@ -50,7 +52,7 @@ CLI Reviewer returned four paths: `factory/policies/agent-orchestration.md`, `fa
 
 The default shell initially failed to resolve `CODEX_HOME`. The retry set it for the process only. A noninteractive attempt failed with `TERM=dumb`, and the sandboxed PTY reported Windows access denied while accessing Codex runtime data. The successful PTY used additional host authorization while the CLI session itself operated read-only. Its warning panel showed embedded mode required by `--strict-config`, an unauthenticated Postman MCP server and less than 50% of the five-hour usage limit remaining. It showed no legacy configuration warning. The deprecated `multi_agent` feature was listed as `true`, while the session metadata directly confirmed V2. The child CLI's PowerShell constrained-language restriction prevented its initial .NET hash attempt. The parent verified the raw byte hashes using Python.
 
-2.1.0-rc.1 is a local declared version. The existing v2.0.0 tag and both actual branch heads still reference the stable baseline. The fixture establishes local content provenance only. A remote publication would require separately verified remote evidence and explicit authorization.
+At local RC1 qualification, 2.1.0-rc.1 was the declared version and the branch still pointed to the stable baseline. The fixture established local content provenance. PR #4 later published the candidate commit for draft review. The v2.0.0 tag remains the stable baseline.
 
 The reparse-point check and later file access are separate operations. A concurrent substitution of an origin or destination path between those operations is outside the current guarantee. The intended runbook uses a trusted local workspace and controlled product root.
 
@@ -58,4 +60,4 @@ The prior declarative desk checks remain recorded as historical validation: inta
 
 ## Approval and rollback
 
-The user approved local qualification and explicitly authorized the candidate commit, feature-branch push, draft PR and Actions inspection. Full qualification awaits remote CI on the exact candidate. If the candidate is abandoned, keep v2.0.0 as the stable baseline.
+The user approved local qualification and explicitly authorized the RC1 commit, feature-branch push, draft PR and Actions inspection. That approval was consumed by PR #4 and its CI verification. The v2.0.0 tag provides the stable baseline.

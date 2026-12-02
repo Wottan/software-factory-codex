@@ -1,4 +1,16 @@
-# Checkpoint Factory V2.1 Release Candidate
+# Checkpoint Factory V2.1
+
+## Estabilización 2.1.0
+
+- Historia Factory V2.1, workflow `maintain-factory`, impacto 3. La solicitud «Software Factory V2.1 — Estabilización definitiva» autoriza el delta local, las pruebas en fixtures independientes y la revisión.
+- Rama `feature/factory-v2.1`, HEAD y base del delta `e205e159757b0b04983de026468a2e4ae6eea653`. La base estable `v2.0.0` apunta a `4da6b5bf2bd198d19109438938b0b7032f06c455`.
+- Fase y condición: `RELEASE_CANDIDATE / AWAITING_APPROVAL` para el candidato local. La CI remota del delta estable queda pendiente. La huella, los gates y la evidencia del piloto se registran en el [handoff estable](release-candidate.md).
+- La autorización histórica de publicación se consumió en PR #4. Las acciones de integración sobre el candidato estable requieren una decisión humana nueva por acción.
+- Próxima acción tras aprobación explícita: verificar la huella, preparar el commit autorizado, actualizar el PR #4 si se autoriza el push y verificar la CI del SHA resultante. Merge, tag y release requieren autorización correspondiente.
+
+## Registro histórico del RC1
+
+Los estados, resultados y próximas acciones de esta sección corresponden al cierre local previo a la publicación del RC1. El PR #4 materializó esa autorización y la CI posterior pasó.
 
 - Story: Factory V2.1. Workflow: maintain-factory. Target impact: level 3.
 - Phase and condition: INTEGRATION / ACTIVE for authorized draft publication. Local qualification is approved. Remote CI evidence remains pending.
@@ -14,8 +26,8 @@
 | Story | Authorized action | Scope | Artifact or candidate | Human decision | Source reference | Validity |
 | --- | --- | --- | --- | --- | --- | --- |
 | Factory V2.1 | Local implementation and validation | Initial V2.1 scope | Local tooling over v2.0.0 | Approved | Software Factory V2.1 implementation request | Historical implementation scope |
-| Factory V2.1 RC | Local RC work, snapshot checks and tightly scoped corrections | Authorized feature worktree and isolated temporary fixtures | 2.1.0-rc.1 local diff | Approved | User request, Calificacion del Release Candidate, sections 1 to 6 | Valid for current RC preparation scope |
-| Factory V2.1 RC | Commit, push feature branch to origin, open draft PR against main and inspect Actions | Factory repository | 2.1.0-rc.1 candidate fingerprint above | Approved | User request, Publicación del candidato | Valid for the exact candidate and listed actions |
+| Factory V2.1 RC | Local RC work, snapshot checks and tightly scoped corrections | Authorized feature worktree and isolated temporary fixtures | 2.1.0-rc.1 local diff | Approved | User request, Calificacion del Release Candidate, sections 1 to 6 | Historical RC1 scope |
+| Factory V2.1 RC | Commit, push feature branch to origin, open draft PR against main and inspect Actions | Factory repository | 2.1.0-rc.1 candidate fingerprint above | Approved | User request, Publicación del candidato | Consumed by PR #4 and its CI verification |
 
 ## Evaluated inputs
 
