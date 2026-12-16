@@ -27,10 +27,14 @@ foreach ($candidate in $candidates) {
 if ($null -eq $python) {
   throw 'Factory validation requires Python 3.11+ with tomllib available in PATH.'
 }
-& $python (Join-Path $PSScriptRoot 'validate_factory.py') --root $root
+& $python (Join-Path $PSScriptRoot 'validate_factory.py') --root $root --preflight
 if ($LASTEXITCODE -ne 0) { throw 'Factory repository validation failed.' }
+$suiteTimer = [Diagnostics.Stopwatch]::StartNew()
 & $python -B (Join-Path $PSScriptRoot 'test_validate_factory.py')
-if ($LASTEXITCODE -ne 0) { throw 'Factory validator regression checks failed.' }
+$suiteExitCode = $LASTEXITCODE
+$suiteTimer.Stop()
+Write-Host ('Factory regression elapsed: {0:F2} s' -f $suiteTimer.Elapsed.TotalSeconds)
+if ($suiteExitCode -ne 0) { throw 'Factory validator regression checks failed.' }
 if ($CI) {
   Write-Host '[OK] CI checks completed; no authentication or Docker checks.'
   exit 0

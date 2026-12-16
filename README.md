@@ -4,7 +4,7 @@ This repository stores only factory agents, skills, workflows, templates and scr
 
 ## Factory version
 
-The local stable candidate declares `2.1.0` in `factory/VERSION` and awaits publication approval. Snapshots generated from the candidate have development provenance until the authorized `v2.1.0` tag matches the committed candidate and the snapshot inputs match that commit. The existing `v2.0.0` tag remains the published stable baseline. See the [2.1.0 release handoff](docs/tasks/factory-v2.1/release-candidate.md).
+The published baseline is `v2.1.0`. This candidate declares `2.2.0` in `factory/VERSION`. Preparing a local candidate allows a PR publication decision. The remote CI result for the candidate is required before recommending merge. After authorized release publication, verify the remote tag and snapshot provenance. See the [2.2.0 gate report](docs/tasks/factory-v2.2/quality-gates.md).
 
 ## Bootstrap a product from PowerShell
 
@@ -47,10 +47,11 @@ Use unique names; the generator refuses to overwrite existing products. Product 
 
 ## Update an existing product
 
-1. In the product's own workspace, check Git status and open a migration branch after preserving local work. Read `factory/VERSION` if present and identify the desired Factory release.
-2. Compare each current file against the previous Factory snapshot and the equivalent from the target Factory release. Review `.codex/config.toml`, custom agents, skills, policies, workflows and story templates. For a product without snapshot metadata, use its Git history to establish the baseline.
-3. Show and review the proposed diff before applying it. Merge the V2 settings and tooling by file, preserving product-specific configuration and instructions. Add new templates only where compatible. Keep existing product documents and code untouched. Record the adopted tooling version separately in the migration record if it differs from the generation version.
-4. Validate in the product's workspace using its own gates and a fresh Codex session. Review the final diff. Obtain explicit human approval before committing or publishing. Repeat manually for each authorized product.
+1. In the authorized product workspace, preserve local work and record branch, HEAD, existing decisions and recoverable pre-adoption references for the affected paths. Identify the actual adopted baseline and verify the target release. Use the product history and adoption record when snapshot metadata is missing. Leave each unresolved baseline pending.
+2. Compare the original adopted tooling, current product file and target release by path. Reconcile `AGENTS.md`, policies, workflows and their gates together. Review local Codex settings, agents, skills and templates. Preserve product-specific rules and record conflicts. Leave conflicting decisions with their owner. Check every existing approval against its source, scope and material inputs. Preserve applicable approvals and identify only those affected by the adoption.
+3. Review the proposed tooling diff before applying it on an isolated product branch. Record source references and hashes, decisions and recoverable before/after versions by path. Keep generation provenance and the tooling adoption record separate. Preserve requirements, architecture, product code and ongoing story history.
+4. In a fresh product session, verify workflow routing, approvals, incident recovery and applicable gates. Reuse current evidence where material inputs match. Review the final diff and record adoption results. Obtain explicit authorization for the applicable integration actions.
+5. For rollback, compare the pre-adoption, adopted and current versions. Remove only the adoption delta after verifying the authorized return scope. Preserve later edits, including product content added to a formerly new tooling file. Leave overlapping conflicts intact for the product owner. Verify the recovered configuration and record the tooling version and per-path exceptions.
 
 ## Smoke test for Codex CLI 0.172.0
 
@@ -75,11 +76,11 @@ After exiting, compare `git status --short --branch` and the working diff with t
 
 ## CI and costs
 
-The central .github/workflows/factory-ci.yml runs scripts/verify.ps1 -CI using Ubuntu, PowerShell and Python. It checks the Codex V2 configuration, 9 agents, 5 skills, PowerShell syntax, workflows with pinned Actionlint, and regression tests including a temporary isolated product. Product CI is configured later within each product. Use focused checks during edits, reuse evidence when inputs are unchanged, and reserve full suites and scans for release candidates. See [agent orchestration](factory/policies/agent-orchestration.md) and [impact levels](factory/policies/definition-of-done.md). Codex and private GitHub Actions are subject to plan usage quotas. No paid services, new remote repositories or deployments occur automatically.
+Factory CI on Ubuntu runs `scripts/verify.ps1 -CI` for PowerShell syntax, Codex V2 structure, nine agents, five skills and regressions including an isolated temporary product. The five-minute job limit covers checkout, verification and a separate pinned Actionlint step. The verifier reports regression duration. During edits, run focused checks and reuse evidence for unchanged material inputs. Product CI belongs to each independent repository. [Agent orchestration](factory/policies/agent-orchestration.md) · [Definition of Done](factory/policies/definition-of-done.md)
 
 ## Resume an interrupted story
 
-Copy the [checkpoint](factory/templates/story/checkpoint.md) and [gate report](factory/templates/story/quality-gates.md) into the story's task folder. Update after each stage and before costly operations. To resume, send `Reanudar US-004` using the story's actual identifier. Follow the orchestration policy to reconcile Git, scope and approval sources, invalidate affected evidence and continue from the next authorized action. Keep secrets and sensitive data out of both files.
+Copy the story templates into the task folder. Keep decisions and continuity in the checkpoint and maintain attempt history, budget balances and evidence in the gate report. To resume, send `Reanudar US-004` using the actual story identifier. Reconcile Git, scope and approval sources, then follow the incident and evidence links to continue from the recorded action and balance. Keep secrets and sensitive data out of both files. [Checkpoint](factory/templates/story/checkpoint.md) · [Gate report](factory/templates/story/quality-gates.md) · [Orchestration](factory/policies/agent-orchestration.md)
 
 ## Layout
 

@@ -3,7 +3,10 @@
 import argparse
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import tomllib
 
 
@@ -31,6 +34,51 @@ REQUIRED_FILES = (
     "factory/templates/spring-react/infra/.env.example",
 )
 
+ADAPTIVE_ROWS = {
+    "factory/policies/agent-orchestration.md": (
+        "PRODUCT_FAILURE", "TEST_FIXTURE_FAILURE", "VALIDATOR_FAILURE",
+        "INFRASTRUCTURE_FAILURE", "EXTERNAL_DEPENDENCY_FAILURE", "SECURITY_FAILURE",
+        "AUTHORIZATION_FAILURE", "FLAKY_TEST", "POLICY_BLOCKED", "UNKNOWN_FAILURE",
+        "PROGRESS", "STAGNATION", "REGRESSION", "BLOCKED", "RESOLVED",
+    ),
+    "factory/policies/definition-of-done.md": ("L0", "L1", "L2", "L3"),
+}
+ADAPTIVE_FIELDS = {
+    "factory/templates/story/checkpoint.md": (
+        "Active incident IDs and incident ledger link",
+        "Pending human approvals and grant limits in the authorization table",
+    ),
+    "factory/templates/story/quality-gates.md": (
+        "Story budget and source, active time and attempts used, limits and balance",
+        "Incident limit and balance, adjustment reason and source",
+    ),
+}
+
+
+def preflight() -> list[str]:
+    tools = (
+        ("Git", shutil.which("git"), ["--version"]),
+        ("PowerShell", shutil.which("pwsh") or shutil.which("powershell.exe"),
+         ["-NoProfile", "-NonInteractive", "-Command", "exit 0"]),
+    )
+    for name, executable, args in tools:
+        if executable is None:
+            return [f"Regression preflight: {name} not found on PATH"]
+        try:
+            subprocess.run([executable, *args], capture_output=True, check=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return [f"Regression preflight: {name} could not be invoked successfully"]
+
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            probe = Path(directory) / "probe"
+            probe.write_bytes(b"fixture")
+            if probe.read_bytes() != b"fixture":
+                return ["Regression preflight: temporary fixture readback failed"]
+    except OSError:
+        return ["Regression preflight: temporary fixture directory is unusable"]
+    return []
+
 
 def validate(root: Path) -> list[str]:
     errors = []
@@ -42,6 +90,27 @@ def validate(root: Path) -> list[str]:
     for relative in REQUIRED_FILES:
         path = root / relative
         check(path.is_file() and path.stat().st_size > 0, f"Missing/empty file: {relative}")
+
+    # These markers describe the documentation structure. Humans apply the policies.
+    for relative in (*ADAPTIVE_ROWS, *ADAPTIVE_FIELDS):
+        path = root / relative
+        if not path.is_file():
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8-sig").splitlines()
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"Cannot read {relative}: {exc}")
+            continue
+        rows = {match.group(1) for line in lines
+                if (match := re.match(r"^\| `?([A-Z0-9_]+)`? \|", line))}
+        for label in ADAPTIVE_ROWS.get(relative, ()):
+            check(label in rows, f"{relative}: missing table row {label}")
+        for field in ADAPTIVE_FIELDS.get(relative, ()):
+            check(f"- {field}" in lines, f"{relative}: missing template field {field!r}")
+        if relative == "factory/policies/agent-orchestration.md":
+            check("the checkpoint is a record and cannot independently authorize"
+                  in "\n".join(lines).lower(),
+                  f"{relative}: missing safeguard for approval source")
     check((root / "products").is_dir(), "Missing directory: products")
     version_file = root / "factory/VERSION"
     if version_file.is_file():
@@ -138,8 +207,13 @@ def validate(root: Path) -> list[str]:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    parser.add_argument("--preflight", action="store_true", help="check regression fixture prerequisites")
     args = parser.parse_args()
-    errors = validate(args.root.resolve())
+    errors = preflight() if args.preflight else []
+    if not errors:
+        if args.preflight:
+            print("[OK] Regression preflight (Git, PowerShell, temporary storage)")
+        errors = validate(args.root.resolve())
     for error in errors:
         print(f"[FAIL] {error}")
     if errors:
