@@ -8,8 +8,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from validate_factory import validate
+from validate_factory import preflight, validate
 
 
 class FactoryValidationTests(unittest.TestCase):
@@ -27,6 +28,77 @@ class FactoryValidationTests(unittest.TestCase):
 
     def test_valid_repository(self):
         self.assertEqual(validate(self.root), [])
+
+    def test_adaptive_structure_reports_missing_entries(self):
+        cases = (
+            ("factory/policies/agent-orchestration.md", "| `UNKNOWN_FAILURE` |",
+             "missing table row UNKNOWN_FAILURE"),
+            ("factory/policies/agent-orchestration.md", "| `BLOCKED` |",
+             "missing table row BLOCKED"),
+            ("factory/policies/agent-orchestration.md",
+             "The checkpoint is a record and cannot independently authorize",
+             "missing safeguard for approval source"),
+            ("factory/policies/definition-of-done.md", "| L3 |", "missing table row L3"),
+            ("factory/templates/story/checkpoint.md", "- Active incident IDs and incident ledger link",
+             "missing template field"),
+            ("factory/templates/story/quality-gates.md", "- Story budget and source",
+             "missing template field"),
+        )
+        for relative, marker, diagnostic in cases:
+            with self.subTest(relative=relative, marker=marker):
+                path = self.root / relative
+                original = path.read_text(encoding="utf-8")
+                self.assertIn(marker, original)
+                path.write_text(original.replace(marker, "omitted", 1), encoding="utf-8")
+                try:
+                    self.assertTrue(any(relative in error and diagnostic in error
+                                        for error in validate(self.root)))
+                finally:
+                    path.write_text(original, encoding="utf-8")
+
+    def test_preflight_reports_missing_git_or_unusable_powershell(self):
+        with patch("validate_factory.shutil.which", return_value=None), \
+             patch("validate_factory.subprocess.run") as run:
+            self.assertIn("Git not found", preflight()[0])
+            run.assert_not_called()
+        with patch("validate_factory.shutil.which", side_effect=lambda name: name), \
+             patch("validate_factory.subprocess.run",
+                   side_effect=[None, subprocess.TimeoutExpired("pwsh", 10)]):
+            self.assertIn("PowerShell could not be invoked", preflight()[0])
+
+    def test_preflight_checks_temporary_storage(self):
+        with patch("validate_factory.shutil.which", side_effect=lambda name: name), \
+             patch("validate_factory.subprocess.run"):
+            self.assertEqual(preflight(), [])
+            with patch("validate_factory.tempfile.TemporaryDirectory", side_effect=PermissionError):
+                self.assertIn("temporary fixture directory is unusable", preflight()[0])
+
+    def test_verify_stops_before_suite_when_git_is_missing(self):
+        shell = shutil.which("pwsh") or shutil.which("powershell.exe")
+        # The absolute shell and a temporary Python shim keep PATH independent of the host.
+        shim_dir = Path(self.temp.name) / "preflight-bin"
+        shim_dir.mkdir()
+        if os.name == "nt":
+            shim = shim_dir / "python.cmd"
+            shim.write_text(f'@"{sys.executable}" %*\n', encoding="utf-8")
+        else:
+            import shlex
+            shim = shim_dir / "python"
+            shim.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding="utf-8")
+            shim.chmod(0o755)
+        suite = self.root / "scripts/test_validate_factory.py"
+        marker = suite.with_suffix(".started")
+        suite.write_text("from pathlib import Path\nPath(__file__).with_suffix('.started').touch()\n",
+                         encoding="utf-8")
+        result = subprocess.run(
+            [shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+             str(self.root / "scripts/verify.ps1"), "-CI"],
+            env={**os.environ, "PATH": str(shim_dir)}, capture_output=True, text=True,
+            errors="replace", timeout=30,
+        )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Regression preflight: Git not found", result.stdout + result.stderr)
+        self.assertFalse(marker.exists())
 
     def test_invalid_toml(self):
         (self.root / ".codex/agents/backend.toml").write_text('name = [', encoding="utf-8")
@@ -245,7 +317,10 @@ class FactoryValidationTests(unittest.TestCase):
     def test_stable_release_tag_provenance_in_temporary_worktree(self):
         self.assert_snapshot_provenance("2.1.0")
 
-    def assert_snapshot_provenance(self, version):
+    def test_adaptive_release_tag_provenance_in_temporary_worktree(self):
+        self.assert_snapshot_provenance("2.2.0", check_local_variants=False)
+
+    def assert_snapshot_provenance(self, version, *, check_local_variants=True):
         shell = shutil.which("pwsh") or shutil.which("powershell.exe")
         self.assertIsNotNone(shell)
         temp = Path(self.temp.name).resolve()
@@ -319,6 +394,8 @@ class FactoryValidationTests(unittest.TestCase):
 
         generate(linked, "tagged-snapshot", "release-tag", tagged, tag)
         generate(self.root, "mismatched-tag", "development", later, "none")
+        if not check_local_variants:
+            return
         (linked / ".agents/local-note.md").write_bytes(b"untracked fixture")
         staged = ".codex/agents/local-only.toml"
         (linked / staged).write_bytes(b"staged fixture")
